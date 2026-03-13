@@ -52,18 +52,42 @@ echo ""
 # ---------------------------------------------------------------------------
 # Step 3: TrustMark models (required for watermark detection)
 # ---------------------------------------------------------------------------
+MODEL_BASE_URL="https://cc-assets.netlify.app/watermarking/trustmark-models"
+DECODER_MODEL="$MODELS_DIR/decoder_P.onnx"
+ENCODER_MODEL="$MODELS_DIR/encoder_P.onnx"
+
 echo "Step 3: Checking TrustMark models..."
-if [[ -d "$MODELS_DIR" ]] && [[ -n "$(ls -A "$MODELS_DIR" 2>/dev/null)" ]]; then
-    echo "  ✓ TrustMark models directory found: $MODELS_DIR"
+mkdir -p "$MODELS_DIR"
+
+download_model() {
+    local filename="$1"
+    local dest="$MODELS_DIR/$filename"
+    if [[ -f "$dest" ]]; then
+        echo "  ✓ $filename already present"
+    else
+        echo "  Downloading $filename..."
+        if curl -L --progress-bar -o "$dest" "$MODEL_BASE_URL/$filename"; then
+            echo "  ✓ Downloaded $filename"
+        else
+            echo "  ✗ Failed to download $filename"
+            return 1
+        fi
+    fi
+}
+
+MODELS_OK=true
+if command -v curl >/dev/null 2>&1; then
+    download_model "decoder_P.onnx" || MODELS_OK=false
+    download_model "encoder_P.onnx" || MODELS_OK=false
 else
-    echo "  TrustMark models directory not found or empty."
-    echo ""
-    echo "  Watermark detection needs ONNX model files. To get them:"
-    echo "  1. See: https://opensource.contentauthenticity.org/docs/trustmark/rust/"
-    echo "  2. From the TrustMark Rust workspace, run: cargo xtask fetch-models"
-    echo "  3. Copy the downloaded 'models' directory into this repo, or set TRUSTMARK_MODELS to its path."
-    echo ""
-    echo "  Embedded C2PA will still work without models; only watermark fallback will be skipped."
+    echo "  curl not found. Download manually:"
+    echo "    curl -L -o $DECODER_MODEL $MODEL_BASE_URL/decoder_P.onnx"
+    echo "    curl -L -o $ENCODER_MODEL $MODEL_BASE_URL/encoder_P.onnx"
+    MODELS_OK=false
+fi
+
+if [[ "$MODELS_OK" != "true" ]]; then
+    echo "  Embedded C2PA will still work; only watermark fallback will be skipped."
 fi
 echo ""
 
@@ -88,15 +112,11 @@ echo "  \"content-credentials\": {"
 echo "    \"command\": \"$RELEASE_BINARY\""
 echo "  }"
 echo ""
-if [[ ! -d "$MODELS_DIR" ]] || [[ -z "$(ls -A "$MODELS_DIR" 2>/dev/null)" ]]; then
-    echo "To enable TrustMark watermark detection, add the models path:"
-    echo ""
-    echo "  \"content-credentials\": {"
-    echo "    \"command\": \"$RELEASE_BINARY\","
-    echo "    \"env\": {"
-    echo "      \"TRUSTMARK_MODELS\": \"/path/to/models\""
-    echo "    }"
-    echo "  }"
+if [[ "$MODELS_OK" != "true" ]]; then
+    echo "TrustMark watermark detection is disabled (models not downloaded)."
+    echo "To enable it, re-run this setup script or download manually:"
+    echo "  curl -L -o $DECODER_MODEL $MODEL_BASE_URL/decoder_P.onnx"
+    echo "  curl -L -o $ENCODER_MODEL $MODEL_BASE_URL/encoder_P.onnx"
     echo ""
 fi
 echo "Config file locations:"

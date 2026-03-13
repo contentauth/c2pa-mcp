@@ -53,7 +53,7 @@ impl ToolHandler for ReadCredentialsFileHandler {
             .and_then(|v| v.as_str())
             .ok_or_else(|| McpError::Validation("Missing 'filePath' parameter".to_string()))?;
         let path = normalize_file_path(file_path);
-        Ok(to_tool_result(reader::read_credentials_from_file(&path)))
+        Ok(to_tool_result(reader::read_credentials_from_file(&path).await))
     }
 }
 

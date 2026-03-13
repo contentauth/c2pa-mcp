@@ -28,8 +28,6 @@ pub struct C2PAResult {
     pub trust_mark_data: Option<TrustMarkWatermarkData>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub raw_output: Option<String>,
 }
 
 impl C2PAResult {
@@ -43,7 +41,6 @@ impl C2PAResult {
             manifest_data: Some(manifest_data),
             trust_mark_data: None,
             error: None,
-            raw_output: Some(detailed_json),
         }
     }
 
@@ -55,7 +52,6 @@ impl C2PAResult {
             manifest_data: None,
             trust_mark_data: Some(trust_mark_data),
             error: None,
-            raw_output: None,
         }
     }
 
@@ -67,7 +63,6 @@ impl C2PAResult {
             manifest_data: None,
             trust_mark_data: None,
             error: None,
-            raw_output: None,
         }
     }
 
@@ -79,7 +74,6 @@ impl C2PAResult {
             manifest_data: None,
             trust_mark_data: None,
             error: Some(msg.into()),
-            raw_output: None,
         }
     }
 }
@@ -96,4 +90,10 @@ pub enum C2PAReadError {
     Download(#[from] reqwest::Error),
     #[error("Invalid URL or path")]
     InvalidInput,
+}
+
+impl From<c2pa::Error> for C2PAReadError {
+    fn from(error: c2pa::Error) -> Self {
+        C2PAReadError::C2PA(error.to_string())
+    }
 }

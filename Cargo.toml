@@ -6,18 +6,23 @@ description = "MCP server for reading C2PA Content Credentials using the officia
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-c2pa = { version = "0.77", features = ["file_io"] }
+c2pa = { version = "0.77", features = ["file_io","fetch_remote_manifests"] }
 mcp-protocol-sdk = { version = "0.5", default-features = false, features = ["stdio"] }
 tokio = { version = "1", features = ["full"] }
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
-tempfile = "3"
 thiserror = "2"
+log = "0.4"
+env_logger = "0.11"
 trustmark = "0.2"
 image = "0.25"
 urlencoding = "2"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [profile.release]
 lto = true

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "verify": {
+    "verify_after_reading": true,
+    "remote_manifest_fetch": true
+  }
+}

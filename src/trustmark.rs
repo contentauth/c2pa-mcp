@@ -6,11 +6,13 @@
 //! path of the models directory or place them in `./models`. See
 //! <https://opensource.contentauthenticity.org/docs/trustmark/rust/>.
 
+use std::io::{BufRead, Read, Seek};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use image::DynamicImage;
-use trustmark::{Trustmark, Variant, Version};
+use log::{debug, info};
+
+use ::trustmark::{Trustmark, Variant, Version};
 
 use crate::types::TrustMarkWatermarkData;
 
@@ -91,14 +93,54 @@ fn decoded_payload_to_result(decoded: &str, version: Version) -> TrustMarkWaterm
 // Public API
 // -----------------------------------------------------------------------------
 
-/// Run the TrustMark decoder on an image path; returns watermark data if found.
+/// Run the TrustMark decoder on a stream; returns watermark data if found.
 /// Uses a cached decoder so model loading happens at most once per process.
-pub(crate) fn run_decoder(path: &Path) -> Option<TrustMarkWatermarkData> {
-    let tm = get_decoder()?;
-    let img: DynamicImage = image::open(path).ok()?;
-    let decoded = tm.decode(img).ok()?;
+pub(crate) fn run_decoder_from_stream<R: Read + BufRead + Seek>(
+    stream: R,
+) -> Option<TrustMarkWatermarkData> {
+    let tm = get_decoder().or_else(|| {
+        debug!("TrustMark decoder unavailable (no models found); skipping watermark check");
+        None
+    })?;
+
+    let img = image::ImageReader::new(stream)
+        .with_guessed_format()
+        .ok()
+        .and_then(|r| {
+            r.decode().map_err(|e| {
+                debug!("TrustMark: image decode failed: {e}");
+                e
+            }).ok()
+        })?;
+
+    let decoded = tm.decode(img).map_err(|e| {
+        debug!("TrustMark: watermark decode failed: {e}");
+        e
+    }).ok()?;
+
     if decoded.trim().is_empty() {
+        debug!("TrustMark: no watermark payload found");
         return None;
     }
+
     Some(decoded_payload_to_result(&decoded, Version::default()))
+}
+
+/// Encode a TrustMark watermark into an image file (for testing).
+/// Requires both encoder_P.onnx and decoder_P.onnx to be present in the models directory.
+pub fn encode_watermark(
+    input: impl AsRef<Path>,
+    payload: &str,
+    output: impl AsRef<Path>,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let models_dir = find_models_dir().ok_or("TrustMark models directory not found. Run setup.sh first.")?;
+    let tm = ::trustmark::Trustmark::new(models_dir, DECODE_VARIANT, Version::default())
+        .map_err(|e| format!("Failed to load TrustMark models: {e}"))?;
+    let img = image::open(input.as_ref())
+        .map_err(|e| format!("Failed to open input image: {e}"))?;
+    info!("Encoding TrustMark watermark: payload={payload:?}");
+    let watermarked = tm.encode(payload.to_string(), img, 0.95)
+        .map_err(|e| format!("Failed to encode watermark: {e}"))?;
+    watermarked.save(output.as_ref())
+        .map_err(|e| format!("Failed to save output image: {e}").into())
 }

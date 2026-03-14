@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Setup script for c2pa-mcp-rs: installs Rust (if needed), builds the server,
-# checks for TrustMark models, and prints your MCP config.
+# and prints your MCP config snippet.
 # Run from this repo: ./setup.sh
 
 set -e
@@ -10,7 +10,6 @@ cd "$SCRIPT_DIR"
 
 BINARY_NAME="c2pa-mcp-rs"
 RELEASE_BINARY="$SCRIPT_DIR/target/release/$BINARY_NAME"
-MODELS_DIR="$SCRIPT_DIR/models"
 
 echo "=============================================="
 echo "  c2pa-mcp-rs setup"
@@ -50,25 +49,7 @@ echo "  ✓ Build succeeded."
 echo ""
 
 # ---------------------------------------------------------------------------
-# Step 3: TrustMark models (required for watermark detection)
-# ---------------------------------------------------------------------------
-echo "Step 3: Checking TrustMark models..."
-if [[ -d "$MODELS_DIR" ]] && [[ -n "$(ls -A "$MODELS_DIR" 2>/dev/null)" ]]; then
-    echo "  ✓ TrustMark models directory found: $MODELS_DIR"
-else
-    echo "  TrustMark models directory not found or empty."
-    echo ""
-    echo "  Watermark detection needs ONNX model files. To get them:"
-    echo "  1. See: https://opensource.contentauthenticity.org/docs/trustmark/rust/"
-    echo "  2. From the TrustMark Rust workspace, run: cargo xtask fetch-models"
-    echo "  3. Copy the downloaded 'models' directory into this repo, or set TRUSTMARK_MODELS to its path."
-    echo ""
-    echo "  Embedded C2PA will still work without models; only watermark fallback will be skipped."
-fi
-echo ""
-
-# ---------------------------------------------------------------------------
-# Step 4: Success and config
+# Step 3: Success and config
 # ---------------------------------------------------------------------------
 if [[ ! -x "$RELEASE_BINARY" ]]; then
     echo "  ✗ Binary not found at $RELEASE_BINARY"
@@ -88,17 +69,6 @@ echo "  \"content-credentials\": {"
 echo "    \"command\": \"$RELEASE_BINARY\""
 echo "  }"
 echo ""
-if [[ ! -d "$MODELS_DIR" ]] || [[ -z "$(ls -A "$MODELS_DIR" 2>/dev/null)" ]]; then
-    echo "To enable TrustMark watermark detection, add the models path:"
-    echo ""
-    echo "  \"content-credentials\": {"
-    echo "    \"command\": \"$RELEASE_BINARY\","
-    echo "    \"env\": {"
-    echo "      \"TRUSTMARK_MODELS\": \"/path/to/models\""
-    echo "    }"
-    echo "  }"
-    echo ""
-fi
 echo "Config file locations:"
 echo "  • macOS (Claude Desktop): ~/Library/Application Support/Claude/claude_desktop_config.json"
 echo "  • Cursor: see Cursor MCP settings"

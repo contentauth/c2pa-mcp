@@ -1,22 +1,9 @@
 //! Shared types for the Content Credentials API.
-//!
-//! Matches the TypeScript MCP server's response shape for compatibility.
 
 use serde::Serialize;
 use thiserror::Error;
 
-/// TrustMark watermark payload; matches TypeScript `TrustMarkWatermarkData`.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TrustMarkWatermarkData {
-    pub identifier: String,
-    pub schema: String,
-    pub raw: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub manifest_url: Option<String>,
-}
-
-/// Result returned to MCP clients; matches the TypeScript server's `C2PAResult` shape.
+/// Result returned to MCP clients.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct C2PAResult {
@@ -25,11 +12,7 @@ pub struct C2PAResult {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub manifest_data: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub trust_mark_data: Option<TrustMarkWatermarkData>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub raw_output: Option<String>,
 }
 
 impl C2PAResult {
@@ -41,33 +24,17 @@ impl C2PAResult {
             success: true,
             has_credentials: true,
             manifest_data: Some(manifest_data),
-            trust_mark_data: None,
             error: None,
-            raw_output: Some(detailed_json),
         }
     }
 
-    /// TrustMark watermark was found (no embedded manifest).
-    pub(crate) fn trust_mark(trust_mark_data: TrustMarkWatermarkData) -> Self {
-        Self {
-            success: true,
-            has_credentials: true,
-            manifest_data: None,
-            trust_mark_data: Some(trust_mark_data),
-            error: None,
-            raw_output: None,
-        }
-    }
-
-    /// No credentials found (neither embedded nor watermark).
+    /// No credentials found.
     pub(crate) fn none() -> Self {
         Self {
             success: true,
             has_credentials: false,
             manifest_data: None,
-            trust_mark_data: None,
             error: None,
-            raw_output: None,
         }
     }
 
@@ -77,9 +44,7 @@ impl C2PAResult {
             success: false,
             has_credentials: false,
             manifest_data: None,
-            trust_mark_data: None,
             error: Some(msg.into()),
-            raw_output: None,
         }
     }
 }
@@ -90,10 +55,15 @@ pub enum C2PAReadError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
     #[error("C2PA error: {0}")]
-    #[allow(dead_code)]
     C2PA(String),
     #[error("Download error: {0}")]
     Download(#[from] reqwest::Error),
     #[error("Invalid URL or path")]
     InvalidInput,
+}
+
+impl From<c2pa::Error> for C2PAReadError {
+    fn from(error: c2pa::Error) -> Self {
+        C2PAReadError::C2PA(error.to_string())
+    }
 }

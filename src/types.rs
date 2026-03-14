@@ -51,7 +51,7 @@ impl C2PAResult {
 
 /// Errors that can occur when reading credentials.
 #[derive(Error, Debug)]
-pub enum C2PAReadError {
+pub enum Error {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
     #[error("C2PA error: {0}")]
@@ -62,8 +62,10 @@ pub enum C2PAReadError {
     InvalidInput,
 }
 
-impl From<c2pa::Error> for C2PAReadError {
+impl From<c2pa::Error> for Error {
     fn from(error: c2pa::Error) -> Self {
-        C2PAReadError::C2PA(error.to_string())
+        Error::C2PA(error.to_string())
     }
 }
+
+pub type Result<T> = std::result::Result<T, Error>;

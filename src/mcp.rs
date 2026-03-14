@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use mcp_protocol_sdk::prelude::*;
 
 use crate::reader;
-use crate::types::{C2PAReadError, C2PAResult};
+use crate::types::{self, C2PAResult};
 
 // -----------------------------------------------------------------------------
 // Path and result formatting
@@ -24,7 +24,7 @@ fn format_result(result: &C2PAResult) -> String {
 }
 
 /// Turn a credential read result into the MCP tool result (shared by both tools).
-pub(crate) fn to_tool_result(result: Result<C2PAResult, C2PAReadError>) -> ToolResult {
+pub(crate) fn to_tool_result(result: types::Result<C2PAResult>) -> ToolResult {
     let (c2pa_result, is_error) = match result {
         Ok(r) => (r, false),
         Err(e) => (C2PAResult::from_error(e.to_string()), true),
@@ -53,7 +53,9 @@ impl ToolHandler for ReadCredentialsFileHandler {
             .and_then(|v| v.as_str())
             .ok_or_else(|| McpError::Validation("Missing 'filePath' parameter".to_string()))?;
         let path = normalize_file_path(file_path);
-        Ok(to_tool_result(reader::read_credentials_from_file(&path).await))
+        Ok(to_tool_result(
+            reader::read_credentials_from_file(&path).await,
+        ))
     }
 }
 

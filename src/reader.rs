@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use log::{debug, info, warn};
 
-use crate::types::{C2PAReadError, C2PAResult};
+use crate::types::{C2PAResult, Error, Result};
 
 const BASE_SETTINGS: &str = include_str!("settings.json");
 
@@ -27,7 +27,7 @@ static C2PA_CONTEXT: OnceLock<Arc<c2pa::Context>> = OnceLock::new();
 /// Call once at startup before any reads. If not called (e.g. in tests),
 /// `context()` initializes lazily without trust anchors.
 /// Silently ignored if called more than once.
-pub fn init_context(trust_anchors: Option<&str>) -> Result<(), C2PAReadError> {
+pub fn init_context(trust_anchors: Option<&str>) -> Result<()> {
     let mut settings = c2pa::Settings::new().with_json(BASE_SETTINGS)?;
     if let Some(pem) = trust_anchors {
         settings.set_value("trust.trust_anchors", pem)?;
@@ -68,17 +68,15 @@ static HTTP_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
 // -----------------------------------------------------------------------------
 
 /// Read from a local file: try embedded C2PA, then return "none".
-pub async fn read_credentials_from_file(
-    path: impl AsRef<Path>,
-) -> Result<C2PAResult, C2PAReadError> {
+pub async fn read_credentials_from_file(path: impl AsRef<Path>) -> Result<C2PAResult> {
     let path = path.as_ref();
     info!("reading credentials from file: {}", path.display());
     let format = path.extension().and_then(|e| e.to_str()).unwrap_or("bin");
     debug!("detected format: {format}");
     let mut stream = BufReader::new(File::open(path)?);
 
-    if let Ok(reader) = c2pa::Reader::from_shared_context(context())
-        .with_stream(format, &mut stream)
+    if let Ok(reader) =
+        c2pa::Reader::from_shared_context(context()).with_stream(format, &mut stream)
     {
         info!("found embedded C2PA manifest");
         return Ok(C2PAResult::embedded(reader.detailed_json()));
@@ -93,10 +91,10 @@ pub async fn read_credentials_from_file(
 // -----------------------------------------------------------------------------
 
 /// Read from a URL: stream response bytes directly into the C2PA decoder.
-pub async fn read_credentials_from_url(url: &str) -> Result<C2PAResult, C2PAReadError> {
+pub async fn read_credentials_from_url(url: &str) -> Result<C2PAResult> {
     let url = url.trim();
     if url.is_empty() || (!url.starts_with("http://") && !url.starts_with("https://")) {
-        return Err(C2PAReadError::InvalidInput);
+        return Err(Error::InvalidInput);
     }
 
     info!("reading credentials from URL: {url}");
@@ -115,8 +113,8 @@ pub async fn read_credentials_from_url(url: &str) -> Result<C2PAResult, C2PARead
     debug!("downloaded {} bytes", bytes.len());
     let mut cursor = std::io::Cursor::new(bytes);
 
-    if let Ok(reader) = c2pa::Reader::from_shared_context(context())
-        .with_stream(&format, &mut cursor)
+    if let Ok(reader) =
+        c2pa::Reader::from_shared_context(context()).with_stream(&format, &mut cursor)
     {
         info!("found embedded C2PA manifest");
         return Ok(C2PAResult::embedded(reader.detailed_json()));

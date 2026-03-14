@@ -39,7 +39,6 @@ const C2PA_TSA_TRUST_LIST_URL: &str =
     "https://raw.githubusercontent.com/c2pa-org/conformance-public/main/trust-list/C2PA-TSA-TRUST-LIST.pem";
 
 /// Interim Trust List (ITL) — frozen Jan 2026, still needed for content signed before then.
-/// Includes major pre-conformance signers such as Microsoft, Adobe, and others.
 const ITL_ANCHORS_URL: &str =
     "https://raw.githubusercontent.com/contentauth/verify-site/main/static/trust/anchors.pem";
 const ITL_ALLOWED_URL: &str =

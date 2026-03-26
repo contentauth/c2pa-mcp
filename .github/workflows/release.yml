@@ -43,7 +43,24 @@ jobs:
           fi
         shell: bash
 
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          cd target/${{ matrix.target }}/release
+          cp c2pa-mcp c2pa-mcp-${{ matrix.target }}
+          shasum -a 256 c2pa-mcp-${{ matrix.target }} > c2pa-mcp-${{ matrix.target }}.sha256
+        shell: bash
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cd target/${{ matrix.target }}/release
+          cp c2pa-mcp.exe c2pa-mcp-${{ matrix.target }}.exe
+          (Get-FileHash c2pa-mcp-${{ matrix.target }}.exe -Algorithm SHA256).Hash.ToLower() + "  c2pa-mcp-${{ matrix.target }}.exe" | Out-File -Encoding ascii c2pa-mcp-${{ matrix.target }}.exe.sha256
+        shell: pwsh
+
       - name: Upload to release
         uses: softprops/action-gh-release@v2
         with:
-          files: target/${{ matrix.target }}/release/c2pa-mcp*
+          files: |
+            target/${{ matrix.target }}/release/c2pa-mcp-${{ matrix.target }}*

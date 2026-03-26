@@ -4,11 +4,51 @@ MCP server for reading **Content Credentials (C2PA)** from images and media usin
 
 Validates against the official C2PA trust list and the Interim Trust List (ITL), fetched at startup so trust decisions are always current.
 
-## Prerequisites
+## Install
 
-Install [Rust](https://rustup.rs/) 1.88+ (includes `cargo`). On macOS you may also need Xcode Command Line Tools (`xcode-select --install`).
+**macOS / Linux:**
 
-## Build
+```bash
+curl -fsSL https://raw.githubusercontent.com/contentauth/c2pa-mcp/main/install.sh | sh
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/contentauth/c2pa-mcp/main/install.ps1 | iex
+```
+
+To install to a custom directory:
+
+```bash
+INSTALL_DIR=~/.local/bin curl -fsSL https://raw.githubusercontent.com/contentauth/c2pa-mcp/main/install.sh | sh
+```
+
+On macOS, unsigned binaries are blocked by Gatekeeper. If prompted, run:
+
+```bash
+xattr -dr com.apple.quarantine "$(which c2pa-mcp)"
+```
+
+## Config
+
+Add to your MCP client config (e.g. Claude Desktop `~/Library/Application Support/Claude/claude_desktop_config.json`, or Cursor MCP settings):
+
+```json
+{
+  "mcpServers": {
+    "content-credentials": {
+      "command": "c2pa-mcp"
+    }
+  }
+}
+```
+
+Restart the client after editing config.
+
+## Build from source
+
+Requires [Rust](https://rustup.rs/) 1.88+. On macOS you may also need Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
 cargo build --release
@@ -27,22 +67,6 @@ To run a single test by name:
 ```bash
 cargo test <test_name>
 ```
-
-## Config
-
-Add to your MCP client config (e.g. Claude Desktop: `~/Library/Application Support/Claude/claude_desktop_config.json`, or Cursor MCP settings):
-
-```json
-{
-  "mcpServers": {
-    "content-credentials": {
-      "command": "/path/to/c2pa-mcp/target/release/c2pa-mcp"
-    }
-  }
-}
-```
-
-Use the full path to the binary. Restart the client after editing config.
 
 ## Tools
 

@@ -2,10 +2,13 @@ name: release
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
+
+permissions:
+  contents: write
 
 jobs:
-  permissions:
-    contents: write
   build:
     strategy:
       matrix:

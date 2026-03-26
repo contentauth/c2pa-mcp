@@ -1,19 +1,32 @@
-# c2pa-mcp-rs
+# c2pa-mcp
 
 MCP server for reading **Content Credentials (C2PA)** from images and media using the official [c2pa](https://crates.io/crates/c2pa) Rust SDK.
 
 Validates against the official C2PA trust list and the Interim Trust List (ITL), fetched at startup so trust decisions are always current.
 
-## Install
+## Prerequisites
+
+Install [Rust](https://rustup.rs/) 1.88+ (includes `cargo`). On macOS you may also need Xcode Command Line Tools (`xcode-select --install`).
+
+## Build
 
 ```bash
-cd /path/to/c2pa-mcp-rs
-./setup.sh
+cargo build --release
 ```
 
-If Rust isn't installed, the script prints the install command; restart your terminal and run `./setup.sh` again.
+The binary is written to `target/release/c2pa-mcp`.
 
-**Manual:** Install [Rust](https://rustup.rs/) 1.88+, then `cargo build --release`. Binary: `target/release/c2pa-mcp-rs`.
+## Test
+
+```bash
+cargo test
+```
+
+To run a single test by name:
+
+```bash
+cargo test <test_name>
+```
 
 ## Config
 
@@ -23,7 +36,7 @@ Add to your MCP client config (e.g. Claude Desktop: `~/Library/Application Suppo
 {
   "mcpServers": {
     "content-credentials": {
-      "command": "/path/to/c2pa-mcp-rs/target/release/c2pa-mcp-rs"
+      "command": "/path/to/c2pa-mcp/target/release/c2pa-mcp"
     }
   }
 }
@@ -57,13 +70,13 @@ The binary also works as a one-shot CLI tool:
 
 ```bash
 # Local file
-./target/release/c2pa-mcp-rs /path/to/image.jpg
+./target/release/c2pa-mcp /path/to/image.jpg
 
 # URL
-./target/release/c2pa-mcp-rs https://example.com/image.jpg
+./target/release/c2pa-mcp https://example.com/image.jpg
 ```
 
-Prints pretty-printed JSON to stdout. Set `RUST_LOG=c2pa_mcp_rs=info` for log output.
+Prints pretty-printed JSON to stdout. Set `RUST_LOG=c2pa_mcp=info` for log output.
 
 ## Links
 

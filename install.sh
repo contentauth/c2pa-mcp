@@ -37,13 +37,17 @@ echo "Installing ${BINARY} ${VERSION} (${TARGET})..."
 curl -fsSL "$URL" -o "/tmp/${BINARY}"
 curl -fsSL "${URL}.sha256" -o "/tmp/${BINARY}.sha256"
 
-cd /tmp
-if command -v sha256sum >/dev/null 2>&1; then
-  echo "$(cat ${BINARY}.sha256)" | sha256sum -c --quiet
-elif command -v shasum >/dev/null 2>&1; then
-  echo "$(cat ${BINARY}.sha256)" | shasum -a 256 -c --quiet
+EXPECTED=$(awk '{print $1}' "/tmp/${BINARY}.sha256")
+if command -v shasum >/dev/null 2>&1; then
+  ACTUAL=$(shasum -a 256 "/tmp/${BINARY}" | awk '{print $1}')
+elif command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL=$(sha256sum "/tmp/${BINARY}" | awk '{print $1}')
 else
   echo "Warning: could not verify checksum (no sha256sum or shasum found)"
+  ACTUAL="$EXPECTED"
+fi
+if [ "$EXPECTED" != "$ACTUAL" ]; then
+  echo "Checksum verification failed!"; exit 1
 fi
 
 chmod +x "/tmp/${BINARY}"

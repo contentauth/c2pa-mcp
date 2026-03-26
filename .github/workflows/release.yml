@@ -4,6 +4,8 @@ on:
     tags: ['v*']
 
 jobs:
+  permissions:
+    contents: write
   build:
     strategy:
       matrix:

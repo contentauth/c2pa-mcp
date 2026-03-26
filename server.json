@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.contentauth/c2pa-mcp",
+  "title": "Content Credentials (C2PA)",
+  "description": "Read and verify Content Credentials (C2PA) from images and media using the official c2pa Rust SDK. Validates against the official C2PA trust list and the Interim Trust List (ITL).",
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/contentauth/c2pa-mcp/releases/download/v0.2.0/c2pa-mcp-aarch64-apple-darwin.mcpb",
+      "fileSha256": "PLACEHOLDER",
+      "transport": { "type": "stdio" }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/contentauth/c2pa-mcp/releases/download/v0.2.0/c2pa-mcp-x86_64-apple-darwin.mcpb",
+      "fileSha256": "PLACEHOLDER",
+      "transport": { "type": "stdio" }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/contentauth/c2pa-mcp/releases/download/v0.2.0/c2pa-mcp-aarch64-unknown-linux-gnu.mcpb",
+      "fileSha256": "PLACEHOLDER",
+      "transport": { "type": "stdio" }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/contentauth/c2pa-mcp/releases/download/v0.2.0/c2pa-mcp-x86_64-unknown-linux-gnu.mcpb",
+      "fileSha256": "PLACEHOLDER",
+      "transport": { "type": "stdio" }
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/contentauth/c2pa-mcp/releases/download/v0.2.0/c2pa-mcp-x86_64-pc-windows-msvc.mcpb",
+      "fileSha256": "PLACEHOLDER",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

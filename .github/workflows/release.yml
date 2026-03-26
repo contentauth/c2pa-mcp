@@ -14,14 +14,19 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
+            mcpb_platform: linux
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
+            mcpb_platform: linux
           - target: x86_64-apple-darwin
             os: macos-latest
+            mcpb_platform: darwin
           - target: aarch64-apple-darwin
             os: macos-latest
+            mcpb_platform: darwin
           - target: x86_64-pc-windows-msvc
             os: windows-latest
+            mcpb_platform: win32
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -57,6 +62,33 @@ jobs:
           cd target/${{ matrix.target }}/release
           cp c2pa-mcp.exe c2pa-mcp-${{ matrix.target }}.exe
           (Get-FileHash c2pa-mcp-${{ matrix.target }}.exe -Algorithm SHA256).Hash.ToLower() + "  c2pa-mcp-${{ matrix.target }}.exe" | Out-File -Encoding ascii c2pa-mcp-${{ matrix.target }}.exe.sha256
+        shell: pwsh
+
+      - name: Bundle MCPB (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          MCPB_DIR=$(mktemp -d)
+          mkdir -p "$MCPB_DIR/server"
+          cp target/${{ matrix.target }}/release/c2pa-mcp "$MCPB_DIR/server/"
+          sed "s/__VERSION__/$VERSION/g; s/__PLATFORM__/${{ matrix.mcpb_platform }}/g; s|__ENTRY_POINT__|server/c2pa-mcp|g" \
+            mcpb/manifest.json > "$MCPB_DIR/manifest.json"
+          (cd "$MCPB_DIR" && zip -r "$GITHUB_WORKSPACE/target/${{ matrix.target }}/release/c2pa-mcp-${{ matrix.target }}.mcpb" .)
+        shell: bash
+
+      - name: Bundle MCPB (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $mcpbDir = Join-Path $env:RUNNER_TEMP "mcpb-bundle"
+          New-Item -ItemType Directory -Force "$mcpbDir/server" | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/c2pa-mcp.exe" "$mcpbDir/server/"
+          (Get-Content "mcpb/manifest.json" -Raw) `
+            -replace '__VERSION__', $version `
+            -replace '__PLATFORM__', '${{ matrix.mcpb_platform }}' `
+            -replace '__ENTRY_POINT__', 'server/c2pa-mcp.exe' |
+            Set-Content "$mcpbDir/manifest.json"
+          Compress-Archive -Path "$mcpbDir/*" -DestinationPath "target/${{ matrix.target }}/release/c2pa-mcp-${{ matrix.target }}.mcpb"
         shell: pwsh
 
       - name: Upload to release

@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "c2pa-mcp",
+  "display_name": "Content Credentials (C2PA)",
+  "version": "__VERSION__",
+  "description": "MCP server for reading Content Credentials (C2PA) from images and media using the official c2pa Rust SDK. Validates against the official C2PA trust list and the Interim Trust List (ITL).",
+  "author": {
+    "name": "Content Authenticity Initiative"
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "__ENTRY_POINT__",
+    "mcp_config": {
+      "command": "${__dirname}/__ENTRY_POINT__",
+      "args": []
+    }
+  },
+  "tools": [
+    {
+      "name": "read_credentials_file",
+      "description": "Read credentials from a local path (absolute, relative, or file://)"
+    },
+    {
+      "name": "read_credentials_url",
+      "description": "Read credentials from a URL"
+    }
+  ],
+  "compatibility": {
+    "platforms": ["__PLATFORM__"]
+  },
+  "license": "MIT OR Apache-2.0"
+}

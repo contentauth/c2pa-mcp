@@ -6,6 +6,8 @@ Validates against the official C2PA trust list and the Interim Trust List (ITL),
 
 ## Install
 
+**Claude Desktop:** Download the `.mcpb` bundle for your platform from the [latest release](https://github.com/contentauth/c2pa-mcp/releases/latest) and double-click to install.
+
 **macOS / Linux:**
 
 ```bash
@@ -102,8 +104,18 @@ The binary also works as a one-shot CLI tool:
 
 Prints pretty-printed JSON to stdout. Set `RUST_LOG=c2pa_mcp=info` for log output.
 
+## Publishing to MCP Registry
+
+After a release, update `server.json` with the new version and SHA-256 hashes of each `.mcpb` bundle, then publish:
+
+```bash
+brew install mcp-publisher
+mcp-publisher login github
+mcp-publisher publish server.json
+```
+
 ## Links
 
-[C2PA Rust SDK](https://opensource.contentauthenticity.org/docs/rust-sdk/) · [C2PA Trust Lists](https://opensource.contentauthenticity.org/docs/conformance/trust-lists) · [MCP](https://modelcontextprotocol.io/)
+[C2PA Rust SDK](https://opensource.contentauthenticity.org/docs/rust-sdk/) · [C2PA Trust Lists](https://opensource.contentauthenticity.org/docs/conformance/trust-lists) · [MCP](https://modelcontextprotocol.io/) · [MCP Registry](https://modelcontextprotocol.io/registry)
 
 **License:** MIT OR Apache-2.0

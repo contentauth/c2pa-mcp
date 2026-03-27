@@ -106,12 +106,11 @@ Prints pretty-printed JSON to stdout. Set `RUST_LOG=c2pa_mcp=info` for log outpu
 
 ## Publishing to MCP Registry
 
-After a release, update `server.json` with the new version and SHA-256 hashes of each `.mcpb` bundle, then publish:
+After a release, run the publish script to update `server.json` with the latest version and hashes, then publish to the registry:
 
 ```bash
-brew install mcp-publisher
-mcp-publisher login github
-mcp-publisher publish server.json
+mcp-publisher login github   # first time only
+./publish.sh
 ```
 
 ## Links

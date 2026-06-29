@@ -13,7 +13,7 @@
 
 //! MCP Content Credentials Server (Rust)
 //!
-//! Reads C2PA Content Credentials from images and media. Exposes two MCP tools over stdio.
+//! Reads C2PA Content Credentials from images and media. Exposes three MCP tools over stdio.
 //!
 //! At startup the server fetches the official C2PA trust lists and the frozen Interim Trust
 //! List (ITL) concurrently, then initialises the shared [`c2pa::Context`] with the combined
@@ -30,7 +30,9 @@
 //! - [`types`] — `C2PAResult` and `C2PAReadError`
 //! - [`reader`] — context initialisation, file/URL → C2PA reader
 //! - [`mcp`] — tool handlers, result formatting, path normalisation
+//! - [`markovian`] — Bitcoin-anchored provenance stamp that survives manifest stripping
 
+mod markovian;
 mod mcp;
 mod reader;
 mod types;
@@ -40,6 +42,7 @@ use mcp_protocol_sdk::prelude::*;
 use mcp_protocol_sdk::transport::StdioServerTransport;
 use serde_json::json;
 
+use markovian::MarkovianStampFileHandler;
 use mcp::{ReadCredentialsFileHandler, ReadCredentialsUrlHandler};
 
 const SERVER_NAME: &str = "content-credentials";
@@ -173,6 +176,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 "required": ["url"]
             }),
             ReadCredentialsUrlHandler,
+        )
+        .await?;
+
+    server
+        .add_tool(
+            "markovian_stamp_file".to_string(),
+            Some(
+                "Stamp a local file's SHA-256 on the Markovian Bitcoin-anchored chain and return a provenance receipt that SURVIVES C2PA manifest stripping. USE THIS TOOL when the user wants a tamper-evident, account-free provenance record that persists even if the embedded C2PA manifest is removed or the asset is re-encoded. This complements the C2PA manifest, it does not replace it. The receipt proves the asset existed at a point in time; it does not assert the asset is authentic or correct. The returned verify URL checks the record by hash with no account.".to_string(),
+            ),
+            json!({
+                "type": "object",
+                "properties": {
+                    "filePath": {
+                        "type": "string",
+                        "description": "Path to the file (absolute, relative, or file:// URI)"
+                    }
+                },
+                "required": ["filePath"]
+            }),
+            MarkovianStampFileHandler,
         )
         .await?;
 
